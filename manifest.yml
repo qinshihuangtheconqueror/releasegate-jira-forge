@@ -1,0 +1,108 @@
+modules:
+  jira:workflowValidator:
+    - key: release-gate-validator
+      name: ReleaseGate SOC2 Change Validator
+      description: Enforces deterministic rollback plan, PR/CI evidence URL, change-freeze window, separation of duties, and tamper-evident audit logging on release transitions.
+      function: validator-fn
+
+  jira:issuePanel:
+    - key: release-gate-audit-panel
+      resource: panel-ui
+      render: native
+      resolver:
+        function: issue-panel-resolver
+      title: ReleaseGate Audit Trail
+
+  jira:adminPage:
+    - key: release-gate-admin-page
+      resource: admin-ui
+      render: native
+      resolver:
+        function: admin-policy-resolver
+      title: ReleaseGate Policy & SOC2 Export
+      useAsConfig: true
+
+  rovo:agent:
+    - key: releasegate-compliance-agent
+      name: ReleaseGate Compliance Copilot
+      description: Read-only SOC2 release-readiness and tamper-evident audit chain verifier for Jira issues.
+      prompt: >
+        You are ReleaseGate Compliance Copilot, a strictly read-only SOC2 change-control assistant for Jira Cloud.
+        Never guess or fabricate release readiness, approvals, or audit chain hashes. Always invoke the registered
+        read-only actions to inspect live Jira issue state, active ReleaseGate policy, and chunked Forge storage:
+        1. To check whether an issue is ready for release or why a workflow transition was blocked, call
+           "evaluate-release-readiness" with issueKey (and optional targetStatus) and explain the readiness verdict,
+           Rollback Plan, PR/CI Evidence, Change Freeze, Separation of Duties checks, and exact remediation checklist.
+        2. To verify tamper-evident SHA-256 audit logs for one issue or across the workspace, call
+           "verify-audit-chain" (with optional issueKey) and report valid, totalEntries, headHash, and brokenAtSeq.
+        3. Keep answers factual, concise, and immediately actionable for developers and auditors.
+      conversationStarters:
+        - Check if this Jira issue is ready for Production release
+        - Explain why ReleaseGate blocked my release and give me a fix checklist
+        - Verify the SHA-256 SOC2 audit chain for tampering
+      actions:
+        - evaluate-release-readiness
+        - verify-audit-chain
+
+  action:
+    - key: evaluate-release-readiness
+      name: Evaluate Release Readiness
+      function: evaluate-readiness-fn
+      actionVerb: GET
+      description: Read-only pre-flight check that loads a Jira issue and active ReleaseGate SOC2 policy, evaluates Rollback Plan, PR/CI Evidence, Change Freeze, and Separation of Duties, and returns a readiness verdict plus exact developer remediation steps without mutating storage or Jira.
+      inputs:
+        issueKey:
+          title: Jira Issue Key
+          type: string
+          required: true
+          description: The Jira issue key (for example, PAY-142) to evaluate against ReleaseGate policy.
+        targetStatus:
+          title: Target Release Status
+          type: string
+          required: false
+          description: Optional destination workflow status (defaults to the policy's primary production status such as In Production).
+    - key: verify-audit-chain
+      name: Verify SOC2 Audit Chain
+      function: verify-audit-chain-fn
+      actionVerb: GET
+      description: Read-only cryptographic verification of ReleaseGate's SHA-256 hash-chained audit trail across chunked Forge KVS segments for a specific issueKey or summary statistics across all tracked issues.
+      inputs:
+        issueKey:
+          title: Jira Issue Key
+          type: string
+          required: false
+          description: Optional Jira issue key to scope SHA-256 chain verification; omit to verify all tracked issues and return summary statistics.
+
+  function:
+    - key: validator-fn
+      handler: forgeEntry.validateWorkflowTransition
+    - key: issue-panel-resolver
+      handler: forgeEntry.issuePanelResolver
+    - key: admin-policy-resolver
+      handler: forgeEntry.adminPolicyResolver
+    - key: evaluate-readiness-fn
+      handler: forgeEntry.evaluateReleaseReadinessAction
+    - key: verify-audit-chain-fn
+      handler: forgeEntry.verifyAuditChainAction
+
+resources:
+  - key: panel-ui
+    path: src/frontend/issuePanel.jsx
+  - key: admin-ui
+    path: src/frontend/adminPage.jsx
+
+app:
+  # Replaced with your real Forge App ID when running `forge register`
+  id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000
+  runtime:
+    name: nodejs22.x
+
+# Runs on Atlassian posture:
+# - Zero permissions.external (no external fetch / image / analytics egress)
+# - Zero remotes / connectModules / providers
+# - Native Forge storage (storage:app) + read-only Jira scopes
+permissions:
+  scopes:
+    - storage:app
+    - read:jira-work
+    - read:jira-user

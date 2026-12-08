@@ -70,7 +70,9 @@ const AdminPolicyPage = () => {
           <Text>{statusMessage}</Text>
         </SectionMessage>
       ) : null}
+      <Label labelFor="toggle-rollback">Require Non-Placeholder Rollback Plan</Label>
       <Toggle
+        id="toggle-rollback"
         isChecked={policy.requireRollbackPlan}
         onChange={() =>
           setPolicy({ ...policy, requireRollbackPlan: !policy.requireRollbackPlan })
@@ -85,7 +87,9 @@ const AdminPolicyPage = () => {
           setPolicy({ ...policy, rollbackMinLength: Number(e.target.value) || 30 })
         }
       />
+      <Label labelFor="toggle-freeze">Enforce Weekend / Holiday Change-Freeze Windows</Label>
       <Toggle
+        id="toggle-freeze"
         isChecked={policy.changeFreeze.enabled}
         onChange={() =>
           setPolicy({
@@ -106,7 +110,9 @@ const AdminPolicyPage = () => {
           })
         }
       />
+      <Label labelFor="toggle-sod">Enforce Separation of Duties (Block Assignee / Reporter Self-Approval)</Label>
       <Toggle
+        id="toggle-sod"
         isChecked={policy.separationOfDuties.enabled}
         onChange={() =>
           setPolicy({
@@ -127,7 +133,7 @@ const AdminPolicyPage = () => {
         <Button onClick={() => handleExportAll('csv')}>Export Global SOC2 CSV</Button>
         <Button onClick={() => handleExportAll('json')}>Export Global SOC2 JSON</Button>
       </Stack>
-      {exportOutput ? <CodeBlock language="text" text={exportOutput} /> : null}
+      {exportOutput ? <CodeBlock language="text" text={exportOutput} shouldWrapLongLines /> : null}
     </Stack>
   );
 };

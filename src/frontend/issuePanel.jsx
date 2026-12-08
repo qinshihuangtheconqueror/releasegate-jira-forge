@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { invoke } from '@forge/bridge';
 import ForgeReconciler, {
-  Badge,
   Button,
   CodeBlock,
   Heading,
@@ -69,16 +68,16 @@ const IssueAuditPanel = () => {
           <Text>
             #{entry.seq} [{entry.decision}] {entry.transition} at {entry.timestamp}
           </Text>
-          <Badge appearance={entry.decision === 'ALLOW' ? 'added' : 'removed'}>
+          <Lozenge appearance={entry.decision === 'ALLOW' ? 'success' : 'removed'}>
             {entry.entryHash.slice(0, 16)}...
-          </Badge>
+          </Lozenge>
         </Stack>
       ))}
       <Stack space="space.100">
         <Button onClick={() => handleExport('csv')}>Export SOC2 CSV</Button>
         <Button onClick={() => handleExport('json')}>Export SOC2 JSON</Button>
       </Stack>
-      {exportedText ? <CodeBlock language="text" text={exportedText} /> : null}
+      {exportedText ? <CodeBlock language="text" text={exportedText} shouldWrapLongLines /> : null}
     </Stack>
   );
 };

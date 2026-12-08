@@ -5,10 +5,10 @@
     "moduleResolution": "Bundler",
     "strict": true,
     "skipLibCheck": true,
-    "noEmit": true,
     "esModuleInterop": true,
+    "allowJs": true,
+    "jsx": "react-jsx",
     "types": ["node"]
   },
-  "include": ["src/**/*.ts"],
-  "exclude": ["src/forgeEntry.ts"]
+  "include": ["src/**/*.ts", "src/frontend/**/*.jsx"]
 }
